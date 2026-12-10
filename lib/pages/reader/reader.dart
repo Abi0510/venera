@@ -618,6 +618,8 @@ abstract mixin class _ReaderLocation {
 
   ComicType get type;
 
+  bool get mounted;
+
   void update();
 
   bool enablePageAnimation(String cid, ComicType type) => appdata.settings
@@ -651,24 +653,30 @@ abstract mixin class _ReaderLocation {
 
   int _animationCount = 0;
 
-  bool toPage(int page) {
+  bool toPage(int page, {bool animate = true}) {
     if (_validatePage(page)) {
       if (page == this.page && page != 1 && page != totalPages) {
         return false;
       }
-      final hasAnimation = enablePageAnimation(cid, type);
+      final hasAnimation = animate && enablePageAnimation(cid, type);
       if (hasAnimation) {
         _pendingPage = page;
         _animationCount++;
         update();
-        _imageViewController!.animateToPage(page).then((_) {
-          _animationCount--;
+        _imageViewController!.animateToPage(page).whenComplete(() {
+          if (_animationCount > 0) {
+            _animationCount--;
+          }
           if (_pendingPage == page) {
             _pendingPage = null;
           }
-          update();
+          if (mounted) {
+            update();
+          }
         });
       } else {
+        _animationCount = 0;
+        _pendingPage = null;
         this.page = page;
         update();
         _imageViewController!.toPage(page);

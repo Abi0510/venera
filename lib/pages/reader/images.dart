@@ -484,6 +484,7 @@ class _GalleryModeState extends State<_GalleryMode>
 
   @override
   Future<void> animateToPage(int page) {
+    if (!controller.hasClients) return Future.value();
     if ((page - controller.page!.round()).abs() > 1) {
       controller.jumpToPage(page > controller.page! ? page - 1 : page + 1);
     }
@@ -496,7 +497,9 @@ class _GalleryModeState extends State<_GalleryMode>
 
   @override
   void toPage(int page) {
-    controller.jumpToPage(page);
+    if (controller.hasClients) {
+      controller.jumpToPage(page);
+    }
   }
 
   @override
@@ -1064,6 +1067,7 @@ class _ContinuousModeState extends State<_ContinuousMode>
 
   @override
   Future<void> animateToPage(int page) {
+    if (!itemScrollController.isAttached) return Future.value();
     return itemScrollController.scrollTo(
       index: page,
       duration: const Duration(milliseconds: 200),
@@ -1126,7 +1130,9 @@ class _ContinuousModeState extends State<_ContinuousMode>
 
   @override
   void toPage(int page) {
-    itemScrollController.jumpTo(index: page);
+    if (itemScrollController.isAttached) {
+      itemScrollController.jumpTo(index: page);
+    }
     _futurePosition = null;
   }
 

@@ -99,6 +99,7 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
 
   @override
   void dispose() {
+    _sliderDebounce?.cancel();
     sliderFocus.dispose();
     super.dispose();
   }
@@ -390,7 +391,8 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
 
   Widget buildBottom() {
     // Use maxPage for display (excluding chapter comments page)
-    final displayPage = context.reader.page.clamp(1, context.reader.maxPage);
+    final displayPage = (_slidingPage ?? context.reader.page)
+        .clamp(1, context.reader.maxPage);
     var text = "E${context.reader.chapter} : P$displayPage";
     if (context.reader.widget.chapters == null) {
       text = "P$displayPage";
@@ -578,10 +580,13 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
   }
 
   var sliderFocus = FocusNode();
+  int? _slidingPage;
+  Timer? _sliderDebounce;
 
   Widget buildSlider() {
     // Clamp page to maxPage (excluding chapter comments page)
-    final displayPage = context.reader.page.clamp(1, context.reader.maxPage);
+    final displayPage = (_slidingPage ?? context.reader.page)
+        .clamp(1, context.reader.maxPage);
     return CustomSlider(
       focusNode: sliderFocus,
       value: displayPage.toDouble(),
@@ -592,7 +597,20 @@ class _ReaderScaffoldState extends State<_ReaderScaffold> {
       reversed: isReversed,
       divisions: (context.reader.maxPage - 1).clamp(2, 1 << 16),
       onChanged: (i) {
-        context.reader.toPage(i.toInt());
+        final target = i.toInt().clamp(1, context.reader.maxPage);
+        if (target == (_slidingPage ?? context.reader.page)) return;
+        setState(() {
+          _slidingPage = target;
+        });
+        _sliderDebounce?.cancel();
+        _sliderDebounce = Timer(const Duration(milliseconds: 100), () {
+          if (!mounted) return;
+          final pageToJump = _slidingPage;
+          _slidingPage = null;
+          if (pageToJump != null) {
+            context.reader.toPage(pageToJump, animate: false);
+          }
+        });
       },
     );
   }
